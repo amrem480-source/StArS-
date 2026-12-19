@@ -103,6 +103,40 @@ main{flex:1;min-height:0;position:relative}
 .gate button{height:46px;padding:0 24px;margin-top:6px;border:0;border-radius:23px;background:#ececef;color:#101012;font-weight:620}
 .leader-empty{padding:16px;color:var(--muted);font-size:13px}
 .message-row.sending{opacity:.55}.message-row.failed .bubble{opacity:.5;outline:1px solid rgba(255,90,90,.55)}
+
+/* ---- удобный чат ---- */
+#device{height:var(--vh,100dvh)}
+.chat-wrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.chat-scroll{padding:14px 14px 10px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.welcome,.welcome{padding:0 20px 24px}
+@media(min-width:650px){.welcome{padding-bottom:24px}}
+@media(max-height:650px){.welcome{padding-bottom:12px}}
+.dock,#app[data-page="home"] .dock{position:relative;left:auto;right:auto;bottom:auto;flex:none;padding:6px 12px calc(84px + var(--sab));pointer-events:auto}
+#app.typing .dock{padding-bottom:calc(10px + var(--sab))}
+#app.typing .bottom-nav,#app.typing .quick{display:none}
+.quick{display:flex;grid-template-columns:none;gap:8px;margin:0 0 8px;max-width:none;overflow-x:auto;scrollbar-width:none}
+.quick::-webkit-scrollbar{display:none}
+.qa{flex:none;height:36px;padding:0 14px;font-size:13px;border-radius:18px}
+.composer{min-height:50px;padding:5px 5px 5px 16px;border-radius:26px;align-items:flex-end}
+.composer textarea{font-size:16px;line-height:1.4;padding:8px 0;min-height:24px;max-height:140px;-webkit-appearance:none;appearance:none}
+.send{width:40px;height:40px;transition:opacity .15s,transform .15s}.send svg{width:20px;height:20px}
+.send:disabled{opacity:.28;box-shadow:none}.send:not(:disabled):active{transform:scale(.92)}
+.char-count{height:0;text-align:right;font-size:11px;color:var(--muted);transform:translateY(-16px);padding-right:14px;pointer-events:none}
+.char-count:empty{display:none}
+.day-sep{width:max-content;margin:16px auto 8px;padding:4px 12px;border-radius:12px;background:rgba(255,255,255,.07);color:var(--muted);font-size:11px;font-weight:600}
+.message-row{margin:10px 0}.message-row.cont{margin-top:3px}
+.message-row.cont:not(.mine) .bubble{border-top-left-radius:8px}.message-row.mine.cont .bubble{border-top-right-radius:8px}
+.bubble{padding:9px 13px 6px;font-size:15px;line-height:1.42;-webkit-user-select:text;user-select:text}
+.bubble a{color:inherit;text-decoration:underline;text-underline-offset:2px;text-decoration-color:rgba(140,140,150,.8)}
+.bubble-time{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:3px}
+.mine .tick::before{content:'\2713'}.sending .tick::before{content:'\2026'}
+.failed .tick::before{content:'!';color:#e5484d;font-weight:800}
+.message-row.failed .bubble{opacity:.8;outline:1px solid rgba(229,72,77,.6);cursor:pointer}
+.message-row.failed .bubble-time::before{content:'Не отправлено, нажмите, чтобы повторить';color:#e5484d;margin-right:auto;font-size:9px}
+.to-bottom{position:absolute;right:14px;bottom:10px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line2);background:rgba(30,30,34,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--text);display:none;place-items:center;z-index:5;box-shadow:0 8px 20px #0007}
+.to-bottom.show{display:grid}.to-bottom svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.to-bottom .badge{position:absolute;top:-7px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ececef;color:#101012;font-size:11px;font-weight:700;display:none;align-items:center;justify-content:center}
+.to-bottom .badge.show{display:flex}
 </style>
 </head>
 <body>
@@ -115,7 +149,7 @@ main{flex:1;min-height:0;position:relative}
   <button class="avatar-btn" id="profileOpen" aria-label="Открыть профиль"><div class="avatar-fallback" id="avatarFallback">U</div></button>
 </header>
 <main><section class="page active" id="homePage">
-  <div class="chat-scroll" id="chatScroll">
+  <div class="chat-wrap"><div class="chat-scroll" id="chatScroll">
     <div class="welcome" id="welcome">
       <div class="orb" aria-hidden="true">
         <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round">
@@ -133,12 +167,15 @@ main{flex:1;min-height:0;position:relative}
     </div>
     <div id="messages"><div class="date-label"></div></div>
   </div>
+  <button class="to-bottom" id="toBottom" aria-label="К последним сообщениям"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg><span class="badge" id="unreadBadge"></span></button>
+  </div>
   <div class="dock"><div class="dock-inner">
-    <div class="composer"><textarea id="messageInput" rows="1" maxlength="4000" placeholder="Напишите сообщение..."></textarea><button class="send" id="sendBtn" aria-label="Отправить">↑</button></div>
     <div class="quick">
       <button class="qa" id="quickOrder"><svg viewBox="0 0 24 24"><path d="M4 7h16M6 4h12v16H6zM9 11h6M9 15h6"/></svg>Покупка звёзд</button>
       <button class="qa" id="quickQuestion"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.3-1.8 3M12 17.5v.1"/></svg>Задать вопрос</button>
     </div>
+    <div class="composer"><textarea id="messageInput" rows="1" maxlength="2000" placeholder="Сообщение" enterkeyhint="send" autocomplete="off" autocapitalize="sentences"></textarea><button class="send" id="sendBtn" aria-label="Отправить" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
+    <div class="char-count" id="charCount"></div>
   </div></div>
 </section>
 <section class="page" id="refPage">
@@ -214,12 +251,38 @@ $('profileOpen').addEventListener('click',()=>showProfile(true));$('profileClose
 document.addEventListener('keydown',e=>{if(e.key==='Escape')showProfile(false)});
 function switchPage(page){$('homePage').classList.toggle('active',page==='home');$('refPage').classList.toggle('active',page==='ref');$('app').dataset.page=page;document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));tg?.HapticFeedback?.selectionChanged?.()}
 document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>switchPage(b.dataset.page)));
-function addMessage(text,mine,ts){$('welcome').style.display='none';const row=document.createElement('div');row.className='message-row'+(mine?' mine':'');const bubble=document.createElement('div');bubble.className='bubble';if(!mine){const sender=document.createElement('div');sender.className='sender';sender.textContent='Администратор';bubble.append(sender)}const body=document.createElement('div');body.textContent=text;bubble.append(body);const time=document.createElement('div');time.className='bubble-time';time.textContent=clock(ts);bubble.append(time);row.append(bubble);$('messages').append(row);$('chatScroll').scrollTop=$('chatScroll').scrollHeight;return row}
-async function send(){
- const input=$('messageInput'),value=input.value.trim();if(!value||gated)return;
- input.value='';input.style.height='28px';
- const temp=addMessage(value,true);temp.classList.add('sending');
- $('sendBtn').disabled=true;
+let lastRow=null,lastDayKey='',unread=0,sending=false;
+const URL_RE=/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"»])/g;
+const DAYFMT=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'});
+const dkey=d=>d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();
+function dayLabel(d){const t=new Date();if(dkey(d)===dkey(t))return 'Сегодня';if(dkey(d)===dkey(new Date(Date.now()-864e5)))return 'Вчера';return DAYFMT.format(d)+(d.getFullYear()!==t.getFullYear()?' '+d.getFullYear():'')}
+function nearBottom(){const s=$('chatScroll');return s.scrollHeight-s.scrollTop-s.clientHeight<140}
+function toBottom(smooth){const s=$('chatScroll');if(s.scrollTo)s.scrollTo({top:s.scrollHeight,behavior:smooth?'smooth':'instant'});else s.scrollTop=s.scrollHeight}
+function updateFab(){$('toBottom').classList.toggle('show',!nearBottom());const b=$('unreadBadge');b.textContent=unread>99?'99+':String(unread);b.classList.toggle('show',unread>0)}
+function linkify(el,text){text.split(URL_RE).forEach((part,i)=>{if(i%2){const a=document.createElement('a');a.href=part;a.textContent=part;a.target='_blank';a.rel='noopener noreferrer';el.append(a)}else if(part)el.append(document.createTextNode(part))})}
+function addMessage(text,mine,ts,opts={}){
+ $('welcome').style.display='none';
+ const stick=mine||nearBottom();
+ const d=ts?new Date(ts*1000):new Date();
+ if(dkey(d)!==lastDayKey){const sep=document.createElement('div');sep.className='day-sep';sep.textContent=dayLabel(d);$('messages').append(sep);lastDayKey=dkey(d);lastRow=null}
+ const who=mine?'user':'admin',sec=Math.floor(d.getTime()/1000);
+ const cont=!!lastRow&&lastRow.dataset.who===who&&Math.abs(sec-Number(lastRow.dataset.ts))<300;
+ const row=document.createElement('div');row.className='message-row'+(mine?' mine':'')+(cont?' cont':'');row.dataset.who=who;row.dataset.ts=String(sec);
+ const bubble=document.createElement('div');bubble.className='bubble';
+ if(!mine&&!cont){const sender=document.createElement('div');sender.className='sender';sender.textContent='Администратор';bubble.append(sender)}
+ const body=document.createElement('div');body.className='msg-text';linkify(body,text);bubble.append(body);
+ const time=document.createElement('div');time.className='bubble-time';time.append(document.createTextNode(clock(ts)));
+ if(mine){const tick=document.createElement('span');tick.className='tick';time.append(tick)}
+ bubble.append(time);row.append(bubble);$('messages').append(row);
+ if(!opts.temp)lastRow=row;
+ if(!opts.silent){if(stick)toBottom(true);else if(!mine){unread++}updateFab()}
+ return row}
+const input=$('messageInput'),coarse=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches),dk='draft:'+userId;
+function grow(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,140)+'px'}
+function updateSend(){$('sendBtn').disabled=sending||!input.value.trim();const n=input.value.length;$('charCount').textContent=n>1700?n+' / 2000':''}
+function saveDraft(){if(!userId)return;try{if(input.value)localStorage.setItem(dk,input.value);else localStorage.removeItem(dk)}catch(e){}}
+async function deliver(value,temp){
+ sending=true;updateSend();temp.classList.remove('failed');temp.classList.add('sending');
  try{
   await api('/messages',{method:'POST',body:JSON.stringify({text:value})});
   sentCount++;$('profileMessages').textContent=String(sentCount);
@@ -229,11 +292,36 @@ async function send(){
   temp.classList.remove('sending');temp.classList.add('failed');
   if(e.code&&['subscribe','start','banned','auth'].includes(e.code))showGate(e.code,e.data);
   else toast(e.code==='too_fast'?'Не так быстро':'Не удалось отправить сообщение');
- }finally{$('sendBtn').disabled=false;input.focus()}
+ }finally{sending=false;updateSend()}
 }
-$('sendBtn').addEventListener('click',send);$('messageInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});$('messageInput').addEventListener('input',e=>{e.target.style.height='28px';e.target.style.height=Math.min(e.target.scrollHeight,120)+'px'});
-$('quickOrder').addEventListener('click',()=>{$('messageInput').value='Здравствуйте! Хочу узнать о покупке Telegram Stars.';$('messageInput').focus()});
-$('quickQuestion').addEventListener('click',()=>{$('messageInput').focus()});
+async function send(){
+ const value=input.value.trim();if(!value||gated||sending)return;
+ input.value='';grow();updateSend();saveDraft();
+ try{input.focus({preventScroll:true})}catch(e){input.focus()}
+ const temp=addMessage(value,true,0,{temp:true});temp.dataset.text=value;
+ await deliver(value,temp);
+}
+$('sendBtn').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault()});
+$('sendBtn').addEventListener('click',send);
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!coarse&&!e.isComposing){e.preventDefault();send()}});
+input.addEventListener('input',()=>{grow();updateSend();saveDraft()});
+input.addEventListener('focus',()=>{const was=nearBottom();$('app').classList.add('typing');setTimeout(()=>{if(was)toBottom(false)},300)});
+input.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==input)$('app').classList.remove('typing')},150));
+let stuck=true;
+$('chatScroll').addEventListener('scroll',()=>{stuck=nearBottom();if(stuck)unread=0;updateFab()},{passive:true});
+if(window.ResizeObserver)new ResizeObserver(()=>{if(stuck)toBottom(false)}).observe($('chatScroll'));
+$('toBottom').addEventListener('click',()=>{unread=0;toBottom(true);updateFab()});
+document.addEventListener('click',e=>{
+ const link=e.target.closest&&e.target.closest('.msg-text a');if(link&&tg?.openLink){e.preventDefault();tg.openLink(link.href);return}
+ const bad=e.target.closest&&e.target.closest('.message-row.failed');if(bad&&bad.dataset.text&&!sending)deliver(bad.dataset.text,bad);
+});
+$('quickOrder').addEventListener('click',()=>{input.value='Здравствуйте! Хочу узнать о покупке Telegram Stars.';input.dispatchEvent(new Event('input'));input.focus();input.setSelectionRange(input.value.length,input.value.length)});
+$('quickQuestion').addEventListener('click',()=>{input.focus()});
+const vv=window.visualViewport;
+function fit(){document.documentElement.style.setProperty('--vh',(vv?vv.height:innerHeight)+'px');if(vv&&vv.offsetTop)window.scrollTo(0,0);if(document.activeElement===input)setTimeout(()=>toBottom(false),0)}
+if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
+tg?.onEvent?.('viewportChanged',fit);
+try{tg?.disableVerticalSwipes?.()}catch(e){}
 async function api(path,options={}){const r=await fetch(API_BASE+path,{...options,headers:{'Content-Type':'application/json','X-Telegram-Init-Data':tg?.initData||'',...(options.headers||{})}});if(!r.ok){let d={};try{d=await r.json()}catch(e){}const err=Error('HTTP '+r.status);err.code=d.error||'';err.data=d;throw err}return r.json()}
 $('copyBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(refLink);toast('Ссылка скопирована')}catch(e){toast('Не удалось скопировать ссылку')}});
 $('shareBtn').addEventListener('click',e=>{e.preventDefault();const url='https://t.me/share/url?url='+encodeURIComponent(refLink);if(tg?.openTelegramLink)tg.openTelegramLink(url);else if(navigator.share)navigator.share({url:refLink});else toast('Скопируйте ссылку')});
@@ -259,12 +347,13 @@ function cacheKey(){return 'chat:'+userId}
 function saveCache(){if(!userId)return;try{localStorage.setItem(cacheKey(),JSON.stringify(history.slice(-200)))}catch(e){}}
 function readCache(){if(!userId)return[];try{const v=JSON.parse(localStorage.getItem(cacheKey())||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
 function renderAll(list){
- const sc=$('chatScroll');sc.style.scrollBehavior='auto';
- document.querySelectorAll('#messages .message-row').forEach(n=>n.remove());
- seen.clear();history=[];lastId=0;
+ const sc=$('chatScroll');
+ document.querySelectorAll('#messages .message-row,#messages .day-sep').forEach(n=>n.remove());
+ seen.clear();history=[];lastId=0;lastRow=null;lastDayKey='';unread=0;stuck=true;
  $('welcome').style.display=list.length?'none':'';
- for(const m of list){seen.add(m.id);history.push(m);lastId=Math.max(lastId,m.id);addMessage(m.text,m.from==='user',m.ts)}
- sc.scrollTop=sc.scrollHeight;requestAnimationFrame(()=>{sc.scrollTop=sc.scrollHeight;sc.style.scrollBehavior=''});
+ for(const m of list){seen.add(m.id);history.push(m);lastId=Math.max(lastId,m.id);addMessage(m.text,m.from==='user',m.ts,{silent:true})}
+ sc.style.scrollBehavior='auto';sc.scrollTop=sc.scrollHeight;
+ requestAnimationFrame(()=>{sc.scrollTop=sc.scrollHeight;sc.style.scrollBehavior='';updateFab()});
 }
 async function loadChat(initial){
  const d=await api('/messages?after='+(initial?0:lastId));
@@ -298,7 +387,7 @@ async function load(){
   setInterval(()=>{if(!document.hidden&&!gated)loadChat(false).catch(e=>{if(e.code)showGate(e.code,e.data)})},4000);
  }catch(e){showGate(e.code||'offline',e.data)}
 }
-setAvatar();{const cached=readCache();if(cached.length)renderAll(cached)}load();
+setAvatar();fit();try{const dr=userId?localStorage.getItem(dk):'';if(dr){input.value=dr;grow()}}catch(e){}updateSend();{const cached=readCache();if(cached.length)renderAll(cached)}load();
 })();
 </script>
 <script>
